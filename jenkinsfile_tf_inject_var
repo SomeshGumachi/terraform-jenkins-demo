@@ -1,0 +1,41 @@
+pipeline {
+    agent any
+
+    parameters {
+        string(name: 'MESSAGE', defaultValue: 'Hello from Jenkins, injected var', description: 'Text to write into demo.txt')
+    }
+
+    environment {
+        TF_VAR_message = "${params.MESSAGE}"
+    }
+
+    stages {
+        stage('Create Terraform File') {
+            steps {
+                writeFile file: 'main.tf', text: '''
+                  variable "message" {
+                    type = string
+                  }
+                  
+                  resource "local_file" "demo" {
+                    filename = "${path.module}/demo.txt"
+                    content  = var.message
+                  }
+                '''
+            }
+        }
+
+        stage('Inject Values and Apply') {
+            steps {
+                sh 'terraform init'
+                sh 'terraform apply -auto-approve'
+            }
+        }
+
+        stage('Verify') {
+            steps {
+                sh 'cat demo.txt'
+            }
+        }
+    }
+}
